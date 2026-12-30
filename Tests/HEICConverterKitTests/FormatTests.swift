@@ -52,10 +52,4 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(out.lastPathComponent, "n-compressed.heic")
         XCTAssertThrowsError(try Converter.convert(input: src, output: src, format: .heic, overwrite: true))
     }
-
-    func testBatchRunnerWritesJPG() {
-        let r = BatchRunner.run([src], format: .jpeg, quality: 0.5)
-        XCTAssertEqual(r.first?.output?.lastPathComponent, "n.jpg")
-        XCTAssertTrue(r.first?.isSuccess ?? false)
-    }
 }

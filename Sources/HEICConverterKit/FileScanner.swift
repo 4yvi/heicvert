@@ -7,31 +7,57 @@ public enum FileScanner {
         extensions.contains(url.pathExtension.lowercased())
     }
 
-    /// Разворачивает файлы и папки в список HEIC-файлов без дубликатов (порядок сохраняется).
-    public static func scan(_ inputs: [URL], recursive: Bool = false) -> [URL] {
+    /// Expands files and folders into a list of HEIC files without duplicates, keeping the order.
+    /// `skippingCompressed` leaves out earlier `*-compressed.heic` results found in folders;
+    /// a file that is named explicitly is always included.
+    public static func scan(_ inputs: [URL], recursive: Bool = false, skippingCompressed: Bool = false) -> [URL] {
+        scan(inputs, recursive: recursive, skippingCompressed: skippingCompressed, outputDir: nil)
+    }
+
+    /// `outputDir` is not searched when it lies inside one of the input folders: it holds earlier results.
+    static func scan(_ inputs: [URL], recursive: Bool, skippingCompressed: Bool, outputDir: URL?) -> [URL] {
+        let skipped = outputDir.flatMap(FileIdentity.init)
+        let fm = FileManager.default
         var result: [URL] = []
-        var seen = Set<String>()
-        func add(_ u: URL) { if seen.insert(u.standardizedFileURL.path).inserted { result.append(u) } }
+        var seen = Set<PathAndFile>()
+        func add(_ url: URL) {
+            if seen.insert(PathAndFile(path: PathKey(url), file: FileIdentity(url))).inserted { result.append(url) }
+        }
 
         for url in inputs {
             var isDir: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
+            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
             if !isDir.boolValue {
                 if isHEIC(url) { add(url) }
                 continue
             }
-            let fm = FileManager.default
-            if recursive {
-                let en = fm.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
-                let files = (en?.allObjects as? [URL] ?? []).filter(isHEIC).sorted { $0.path < $1.path }
-                files.forEach(add)
-            } else {
-                let files = ((try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil,
-                                                          options: [.skipsHiddenFiles])) ?? [])
-                    .filter(isHEIC).sorted { $0.path < $1.path }
-                files.forEach(add)
+            var options: FileManager.DirectoryEnumerationOptions = [.skipsHiddenFiles]
+            if !recursive { options.insert(.skipsSubdirectoryDescendants) }
+            var found: [URL] = []
+            if let enumerator = fm.enumerator(at: url, includingPropertiesForKeys: nil, options: options) {
+                for case let file as URL in enumerator {
+                    if isHEIC(file) {
+                        if !(skippingCompressed && isCompressedResult(file)) { found.append(file) }
+                    } else if let skipped, file.hasDirectoryPath, FileIdentity(file) == skipped {
+                        enumerator.skipDescendants()
+                    }
+                }
             }
+            found
+                .sorted { $0.path < $1.path }
+                .forEach(add)
         }
         return result
+    }
+
+    static func isCompressedResult(_ url: URL) -> Bool {
+        url.lastPathComponent.range(of: OutputNamer.compressedSuffix + #"( \d+)?\.heic$"#,
+                                    options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The path alone would merge `A.heic` and `a.heic` on a case-sensitive volume.
+    private struct PathAndFile: Hashable {
+        let path: PathKey
+        let file: FileIdentity?
     }
 }

@@ -2,25 +2,33 @@ import Foundation
 import HEICConverterKit
 
 let usage = """
-Использование: heic2png <файл|папка>... [-f png|jpeg|heic] [-q 1-100] [-o <папка>] [-r] [--overwrite] [-h]
-  -f, --format <fmt>    формат результата: png (по умолчанию), jpeg, heic
-  -q, --quality <1-100> качество для jpeg/heic, % (по умолчанию 90; для png не влияет)
-  -o, --output <папка>  куда класть PNG (по умолчанию рядом с исходником)
-  -r, --recursive       обходить папки рекурсивно
-      --overwrite       перезаписывать существующие PNG
-  -h, --help            помощь
+Usage: heic2png <file|folder>... [options]
+Converts HEIC photos to PNG, JPEG or HEIC. The originals are never changed.
+
+  -f, --format <fmt>     output format: png (default), jpeg, heic
+  -q, --quality <1-100>  quality for jpeg and heic (default 90; png is lossless)
+  -o, --output <folder>  where to save results (default: next to the originals)
+  -r, --recursive        look inside subfolders
+      --overwrite        replace existing results
+      --keep-both        save under a new name if the result already exists
+      --no-location      leave out GPS coordinates and place names
+  -h, --help             show this help
 """
 
+func printError(_ message: String) {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+}
+
+func fail(_ message: String) -> Never {
+    printError(message + "\n" + usage)
+    exit(2)
+}
+
 var inputs: [URL] = []
-var outputDir: URL?
+var settings = ConversionSettings()
 var recursive = false
 var overwrite = false
-var format = OutputFormat.png
-var quality = Converter.defaultQuality
-
-func fail(_ msg: String) -> Never {
-    FileHandle.standardError.write(Data((msg + "\n" + usage + "\n").utf8)); exit(2)
-}
+var keepBoth = false
 
 var args = Array(CommandLine.arguments.dropFirst())[...]
 while let a = args.popFirst() {
@@ -28,35 +36,46 @@ while let a = args.popFirst() {
     case "-h", "--help": print(usage); exit(0)
     case "-r", "--recursive": recursive = true
     case "--overwrite": overwrite = true
+    case "--keep-both": keepBoth = true
+    case "--no-location": settings.keepLocation = false
     case "-f", "--format":
         guard let v = args.popFirst(), let f = OutputFormat(rawValue: v.lowercased() == "jpg" ? "jpeg" : v.lowercased())
-        else { fail("неверный формат (png, jpeg или heic)") }
-        format = f
+        else { fail("invalid format (use png, jpeg or heic)") }
+        settings.format = f
     case "-q", "--quality":
-        guard let v = args.popFirst(), let q = Int(v), (1...100).contains(q) else { fail("качество должно быть от 1 до 100") }
-        quality = Double(q) / 100
+        guard let v = args.popFirst(), let q = Int(v), (1...100).contains(q) else { fail("quality must be from 1 to 100") }
+        settings.quality = Double(q) / 100
     case "-o", "--output":
-        guard let v = args.popFirst() else { FileHandle.standardError.write(Data((usage + "\n").utf8)); exit(2) }
-        outputDir = URL(fileURLWithPath: v)
+        guard let v = args.popFirst() else { fail("missing output folder") }
+        settings.outputDir = URL(fileURLWithPath: v)
     default:
-        if a.hasPrefix("-") { FileHandle.standardError.write(Data("неизвестный флаг \(a)\n\(usage)\n".utf8)); exit(2) }
+        if a.hasPrefix("-") { fail("unknown option \(a)") }
         inputs.append(URL(fileURLWithPath: a))
     }
 }
-if inputs.isEmpty { FileHandle.standardError.write(Data((usage + "\n").utf8)); exit(2) }
+if inputs.isEmpty { fail("no files given") }
+if overwrite && keepBoth { fail("--overwrite and --keep-both cannot be used together") }
+settings.existing = overwrite ? .replace : keepBoth ? .keepBoth : .ask
 
-let files = FileScanner.scan(inputs, recursive: recursive)
-if files.isEmpty { print("HEIC-файлы не найдены"); exit(1) }
+let queue = ConversionQueue()
+var remaining = await queue.add(inputs, settings: settings, recursive: recursive).count
+if remaining == 0 { print("No HEIC files found"); exit(1) }
 
 var failures = 0
-for f in files {
-    do {
-        let out = try Converter.convert(input: f, output: Converter.outputURL(for: f, outputDir: outputDir, format: format),
-                                format: format, quality: quality, overwrite: overwrite)
-        print("✓ \(f.lastPathComponent) → \(out.path)")
-    } catch {
+for await item in queue.updates where item.isSettled {
+    let name = item.input.lastPathComponent
+    switch item.state {
+    case .done(let output, _, _):
+        print("✓ \(name) → \(output.path)")
+    case .exists(let output):
         failures += 1
-        FileHandle.standardError.write(Data("✗ \(f.lastPathComponent): \(error)\n".utf8))
+        printError("✗ \(name): \(ConverterError.outputExists(output.path))")
+    case .failed(let error):
+        failures += 1
+        printError("✗ \(name): \(error)")
+    case .waiting, .running, .cancelled: break
     }
+    remaining -= 1
+    if remaining == 0 { break }
 }
 exit(failures == 0 ? 0 : 1)

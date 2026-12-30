@@ -24,16 +24,10 @@ final class FileScannerTests: XCTestCase {
         let f = dir.appendingPathComponent("a.heic")
         XCTAssertEqual(FileScanner.scan([f, f, dir]).count, 3)
     }
-}
-
-final class BatchRunnerTests: XCTestCase {
-    func testBatchStatuses() throws {
-        let dir = TestSupport.tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
-        TestSupport.makeHEIC(at: dir.appendingPathComponent("ok.heic"), width: 8, height: 8)
-        try "bad".write(to: dir.appendingPathComponent("bad.heic"), atomically: true, encoding: .utf8)
-        let r = BatchRunner.run([dir])
-        XCTAssertEqual(r.count, 2)
-        XCTAssertEqual(r.filter(\.isSuccess).count, 1)
-        XCTAssertEqual(r.filter { !$0.isSuccess }.count, 1)
+    func testCompressedResultsSkippedOnlyInFolders() {
+        let made = dir.appendingPathComponent("a-compressed.heic")
+        TestSupport.makeHEIC(at: made, width: 8, height: 8)
+        XCTAssertEqual(FileScanner.scan([dir], skippingCompressed: true).count, 3)
+        XCTAssertEqual(FileScanner.scan([made], skippingCompressed: true), [made])
     }
 }

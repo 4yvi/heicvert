@@ -1,3 +1,7 @@
 .build/
 build/
+dist/
+.swiftpm/
 .DS_Store
+# Local notes of the maintainer, not part of the public project
+CLAUDE.md

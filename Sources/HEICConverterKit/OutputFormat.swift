@@ -1,7 +1,7 @@
 import Foundation
 import UniformTypeIdentifiers
 
-public enum OutputFormat: String, CaseIterable, Identifiable {
+public enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
     case png, jpeg, heic
 
     public var id: String { rawValue }
@@ -16,7 +16,7 @@ public enum OutputFormat: String, CaseIterable, Identifiable {
 
     public var fileExtension: String { self == .jpeg ? "jpg" : rawValue }
 
-    /// PNG сжимается без потерь, параметра качества у него нет.
+    /// PNG is lossless and has no quality setting.
     public var supportsQuality: Bool { self != .png }
 
     public var title: String { rawValue.uppercased() }

@@ -1,48 +1,97 @@
-# heic2png
+![Heicvert: photos waiting to be converted, settings on the left](docs/screenshots/photos.png)
 
-Конвертер HEIC → PNG / JPEG / HEIC для macOS с выбором качества: минималистичное окно (drag & drop) и CLI. Без внешних зависимостей, всё собирается из консоли.
+<img src="docs/icon.png" width="128" alt="">
 
-## Быстрый старт
+# Heicvert
+
+[![CI](https://github.com/4yvi/heicvert/actions/workflows/ci.yml/badge.svg)](https://github.com/4yvi/heicvert/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A free native HEIC converter for macOS: turns iPhone photos into PNG, JPEG or smaller HEIC. Written in SwiftUI with Liquid Glass, with a command line tool inside. English | [Русский](README.ru.md)
+
+## Features
+
+- **Drop photos or folders** anywhere in the window, or open them from Finder. They wait in the list until you press Convert.
+- **PNG, JPEG or HEIC**, with a quality setting for the last two.
+- **Before and after**: click a photo to compare it with the result and see the size it will have.
+- **Originals are never changed**, whatever the settings.
+- **The date and the camera stay** in the converted photo. The place where it was taken stays too, unless you switch *Keep photo location* off.
+- **Files that already exist**: be asked about each, replace them or keep both.
+- **Convert again** in another format without adding the photos anew.
+- **Cards or a list**, for a few photos or a folder of hundreds.
+- Works on your Mac only: no accounts, no analytics, no network.
+
+| Before and after | Something needs an answer |
+| --- | --- |
+| ![Comparison](docs/screenshots/preview.png) | ![Problems on the cards](docs/screenshots/problems.png) |
+
+| Many photos | A new list |
+| --- | --- |
+| ![List](docs/screenshots/many.png) | ![Empty window](docs/screenshots/empty.png) |
+
+Screenshots use invented photos (`--demo`).
+
+## Formats
+
+| Format | Quality setting | HDR |
+| --- | --- | --- |
+| PNG | none, nothing is lost | not kept |
+| JPEG | yes; transparency becomes white | kept |
+| HEIC | yes | kept |
+
+PNG and high-quality JPEG files are often larger than the HEIC photo they come from. The window shows the size before you convert.
+
+Depth maps and the moving part of Live Photos are not carried over.
+
+## Install
+
+Requires macOS 26 or later on Apple silicon. Download the `.dmg` from [Releases](https://github.com/4yvi/heicvert/releases/latest) and drag the app to Applications, or build from source (below).
+
+The app is ad-hoc signed (no paid Apple Developer ID). If macOS blocks a downloaded build, run:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Heicvert.app
 ```
-make test      # 18 тестов (XCTest)
-make run       # собрать и открыть build/HEIC2PNG.app
-make install   # CLI в ~/.local/bin/heic2png
-```
-CLI: `heic2png <файл|папка>... [-f png|jpeg|heic] [-q 1-100] [-o папка] [-r] [--overwrite]`
 
-## Форматы и качество
-| Формат | Сжатие | Качество |
-|---|---|---|
-| PNG (по умолчанию) | без потерь | не настраивается |
-| JPEG | с потерями | 10–100 % (в окне), 1–100 (CLI), прозрачность заменяется белым фоном |
-| HEIC | с потерями | 10–100 % (в окне), 1–100 (CLI) |
+## Command line
 
-Если результат совпал бы с исходником (HEIC → HEIC рядом), файл сохраняется как `имя-compressed.heic`, исходник не трогается.
+The tool `heic2png` is inside the app. To call it by name:
 
-## Архитектура
-```
- HEIC2PNG.app (SwiftUI)   heic2png (CLI)
-        \                  /
-         HEICConverterKit  ── FileScanner / Converter / BatchRunner
-                 |
-      ImageIO + UniformTypeIdentifiers (системные)
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -s /Applications/Heicvert.app/Contents/Helpers/heic2png /usr/local/bin/heic2png
 ```
 
-## Версии
-| Компонент | Версия |
-|---|---|
-| macOS (сборка) | 15.6.1 |
-| Swift | 5.7.2 |
-| swift-tools-version | 5.7 |
-| Минимум для запуска | macOS 13 |
-| Внешние зависимости | 0 |
+```sh
+heic2png IMG_4021.HEIC                    # PNG next to the photo
+heic2png ~/Photos -r -f jpeg -q 80 -o out # a folder with its subfolders
+heic2png IMG_4021.HEIC -f jpeg --no-location
+```
 
-## Что сделано
-- Библиотека с конвертацией (учёт EXIF-ориентации), сканером папок и пакетным запуском
-- CLI и SwiftUI-окно поверх неё
-- `Scripts/make-app.sh` собирает .app с Info.plist и ad-hoc подписью без Xcode GUI
-- Выбор формата (PNG/JPEG/HEIC) и качества сжатия в окне и CLI
-- Тесты: конвертация, форматы и качество, ошибки, перезапись, сканер, пакетный запуск
+`heic2png --help` lists every option.
 
-## Лицензия
-MIT, см. [LICENSE](LICENSE).
+## Build
+
+Requires Xcode 26 or later. There are no third-party dependencies.
+
+```sh
+swift build
+swift test
+scripts/package.sh      # dist/Heicvert.app, .dmg, .zip
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Author
+
+<img src="docs/author.gif" width="113" align="left" alt="">
+
+Heicvert is made by **Alexey Trofimov**.
+
+[4yvi.ru](https://4yvi.ru) · [Other projects](https://github.com/4yvi?tab=repositories) · [Report a bug](https://github.com/4yvi/heicvert/issues)
+
+<br clear="left">
+
+## License
+
+[MIT](LICENSE).

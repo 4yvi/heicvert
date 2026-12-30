@@ -1,13 +1,11 @@
-.PHONY: build test app run install clean
+.PHONY: build test app run clean
 build:
 	swift build -c release
 test:
 	swift test
 app:
-	Scripts/make-app.sh
+	scripts/package.sh
 run: app
-	open build/HEIC2PNG.app
-install: build
-	mkdir -p ~/.local/bin && cp .build/release/heic2png ~/.local/bin/
+	open dist/Heicvert.app
 clean:
-	rm -rf .build build
+	rm -rf .build dist
