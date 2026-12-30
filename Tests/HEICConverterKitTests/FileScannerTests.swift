@@ -3,10 +3,10 @@ import XCTest
 
 final class FileScannerTests: XCTestCase {
     var dir: URL!
-    override func setUp() {
+    override func setUpWithError() throws {
         dir = TestSupport.tempDir()
         for n in ["a.heic", "b.HEIC", "c.heif", "sub/d.heic"] { TestSupport.makeHEIC(at: dir.appendingPathComponent(n), width: 8, height: 8) }
-        try! "x".write(to: dir.appendingPathComponent("e.jpg"), atomically: true, encoding: .utf8)
+        try "x".write(to: dir.appendingPathComponent("e.jpg"), atomically: true, encoding: .utf8)
     }
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }
 

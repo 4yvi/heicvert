@@ -43,23 +43,10 @@ struct Demo {
                 for quality in 10...100 {
                     let share = Double(quality) / 100
                     let settings = ConversionSettings(format: format, quality: share)
-                    let ratio = switch format {
-                    case .png: 5.2
-                    case .jpeg: 0.25 + 1.6 * pow(share, 3)
-                    case .heic: share * share
-                    }
-                    sizes[url, Encoding(settings)] = Int(bytes * ratio)
+                    sizes[url, Encoding(settings)] = Int(bytes * Self.ratio(format, quality: share))
                 }
             }
-            photo.state = switch (state, index) {
-            case (.progress, 0...1), (.again, _), (.many, 0..<3), (.many, 4..<7): .done
-            case (.progress, 2), (.many, 7): .running
-            case (.progress, _), (.many, 8...): .queued
-            case (.problems, 1), (.many, 3): .exists
-            case (.problems, 3): .failed(.notAnImage(url.path))
-            case (.problems, _): .done
-            default: .waiting
-            }
+            photo.state = Self.photoState(state, index, url)
             if photo.state == .done {
                 photo.result = .init(output: folder.appending(path: "IMG_\(4021 + index).jpg"),
                                      bytes: sizes[url, Encoding(settings)] ?? 0, settings: settings)
@@ -67,6 +54,27 @@ struct Demo {
             photos.append(photo)
         }
         if state == .again { preferences.format = .png }
+    }
+
+    /// How large a result is next to its photo.
+    private static func ratio(_ format: OutputFormat, quality: Double) -> Double {
+        switch format {
+        case .png: 5.2
+        case .jpeg: 0.25 + 1.6 * pow(quality, 3)
+        case .heic: quality * quality
+        }
+    }
+
+    private static func photoState(_ state: State, _ index: Int, _ url: URL) -> Photo.State {
+        switch (state, index) {
+        case (.progress, 0...1), (.again, _), (.many, 0..<3), (.many, 4..<7): .done
+        case (.progress, 2), (.many, 7): .running
+        case (.progress, _), (.many, 8...): .queued
+        case (.problems, 1), (.many, 3): .exists
+        case (.problems, 3): .failed(.notAnImage(url.path))
+        case (.problems, _): .done
+        default: .waiting
+        }
     }
 
     func picture(of photo: Photo) -> CGImage? {
@@ -95,7 +103,7 @@ private struct Scene {
         Scene(top: 0x27315f, bottom: 0x7c5fa8, far: 0x1b2145, near: 0x0d1129, sun: 0xf4f1ff, sunX: 52),
         Scene(top: 0xf7c9a9, bottom: 0xf2e3cf, far: 0xb0663f, near: 0x74391f, sun: 0xffffff, sunX: 63),
         Scene(top: 0x4aa3df, bottom: 0xa9dcf5, far: 0xe0c287, near: 0xb58f4e, sun: 0xfffbe0, sunX: 74),
-        Scene(top: 0xa8c686, bottom: 0xe9f0c9, far: 0x4c7a3a, near: 0x28491f, sun: 0xfffde8, sunX: 85),
+        Scene(top: 0xa8c686, bottom: 0xe9f0c9, far: 0x4c7a3a, near: 0x28491f, sun: 0xfffde8, sunX: 85)
     ]
 
     func draw() -> CGImage? {

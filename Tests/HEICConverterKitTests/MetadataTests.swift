@@ -15,7 +15,7 @@ final class MetadataTests: XCTestCase {
             kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFModel: "Test Camera"],
             kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 10.5, kCGImagePropertyGPSLatitudeRef: "N"],
             kCGImagePropertyIPTCDictionary: [kCGImagePropertyIPTCCity: "Sampleville",
-                                             kCGImagePropertyIPTCCaptionAbstract: "Caption"],
+                                             kCGImagePropertyIPTCCaptionAbstract: "Caption"]
         ])
     }
     override func tearDown() { try? FileManager.default.removeItem(at: dir) }

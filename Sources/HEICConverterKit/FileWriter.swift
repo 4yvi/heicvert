@@ -13,8 +13,11 @@ enum FileWriter {
         try createDirectory(for: output)
         let temporary = output.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).tmp")
         defer { unlink(temporary.path) }   // a no-op after a successful rename
-        do { try data.write(to: temporary, options: .withoutOverwriting) }
-        catch { throw ConverterError.writeFailed(output.path) }
+        do {
+            try data.write(to: temporary, options: .withoutOverwriting)
+        } catch {
+            throw ConverterError.writeFailed(output.path)
+        }
 
         if !replacing {
             if renamex_np(temporary.path, output.path, UInt32(RENAME_EXCL)) == 0 { return }

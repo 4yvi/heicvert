@@ -6,7 +6,11 @@ import UniformTypeIdentifiers
 enum TestSupport {
     static func tempDir() -> URL {
         let d = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try! FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        do {
+            try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        } catch {
+            preconditionFailure("cannot create a temporary folder: \(error)")
+        }
         return d
     }
 
@@ -34,8 +38,10 @@ enum TestSupport {
 
     static func size(of url: URL) -> (Int, Int)? {
         guard let s = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any] else { return nil }
-        return (p[kCGImagePropertyPixelWidth] as! Int, p[kCGImagePropertyPixelHeight] as! Int)
+              let p = CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any],
+              let width = p[kCGImagePropertyPixelWidth] as? Int,
+              let height = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return (width, height)
     }
 
     static func properties(of data: Data) -> [String: Any] {

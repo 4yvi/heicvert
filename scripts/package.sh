@@ -2,7 +2,7 @@
 # Builds an ad-hoc signed Heicvert.app into ./dist.   Usage: scripts/package.sh [version]
 set -euo pipefail
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.0.1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="$ROOT/dist/Heicvert.app"
 
