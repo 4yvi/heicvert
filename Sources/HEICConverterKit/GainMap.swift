@@ -32,8 +32,8 @@ struct GainMap {
         let swapsSides = orientation >= 5
         let (newWidth, newHeight) = swapsSides ? (height, width) : (width, height)
         var result = Data(count: newWidth * newHeight)
-        result.withUnsafeMutableBytes { target in
-            data.withUnsafeBytes { source in
+        result.withUnsafeMutableBytes { (target: UnsafeMutableRawBufferPointer) in
+            data.withUnsafeBytes { (source: UnsafeRawBufferPointer) in
                 for y in 0..<newHeight {
                     for x in 0..<newWidth {
                         var (column, row) = swapsSides ? (y, x) : (x, y)

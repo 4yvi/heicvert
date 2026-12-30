@@ -4,6 +4,9 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+- Building from source with the first versions of Xcode 26.
+
 ## [1.0.0] - 2026-12-30
 
 The first release. The app was called HEIC2PNG in the source code before it.
